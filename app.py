@@ -56,75 +56,112 @@ def get_room_manager() -> RoomManager:
 
 
 manager = get_room_manager()
-
 # =====================================================================
-# 2. ESTILIZAÇÃO DO TABULEIRO DE MADEIRA (IDÊNTICO À FOTO) E PEÇAS
+# 2. CSS NATIVO DO TABULEIRO DE MADEIRA (IGUAL À FOTO) E PEÇAS GRANDES
 # =====================================================================
 st.markdown(
     """
     <style>
-    /* Moldura externa de madeira nobre castanho-dourada */
-    .wood-frame {
-        background: linear-gradient(135deg, #8B5A2B 0%, #B8860B 25%, #6B4226 50%, #A67B5B 75%, #5C3A21 100%);
-        padding: 16px;
-        border-radius: 10px;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 0 8px rgba(0, 0, 0, 0.7);
-        border: 3px solid #3E220F;
-        max-width: 520px;
-        margin: 0 auto;
+    /* Moldura externa de madeira nobre castanho-dourada envolvendo o container do tabuleiro */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) {
+        background: linear-gradient(135deg, #8B5A2B 0%, #B8860B 25%, #6B4226 50%, #A67B5B 75%, #5C3A21 100%) !important;
+        padding: 18px !important;
+        border-radius: 10px !important;
+        border: 4px solid #3E220F !important;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), inset 0 0 10px rgba(0, 0, 0, 0.8) !important;
+        max-width: 530px !important;
+        margin: 0 auto !important;
     }
 
-    /* Zera espaçamentos entre colunas do tabuleiro para unir as casas de madeira */
-    .wood-frame div[data-testid="stHorizontalBlock"] {
+    /* Remove qualquer espaço entre linhas e colunas dentro da moldura */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="stVerticalBlock"] {
         gap: 0px !important;
-        margin-bottom: 0px !important;
     }
-    .wood-frame div[data-testid="column"] {
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="stHorizontalBlock"] {
+        gap: 0px !important;
+        margin: 0px !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="column"],
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="stColumn"] {
         padding: 0px !important;
+        min-width: 12.5% !important;
+        width: 12.5% !important;
+        flex: 1 1 12.5% !important;
     }
 
     /* Casa Clara (Marfim / Amarelo-Palha da foto) */
     .light-wood-square {
         width: 100%;
         aspect-ratio: 1 / 1;
-        min-height: 54px;
-        background: linear-gradient(145deg, #EDD07D, #DFB958);
-        border: 0.5px solid rgba(92, 58, 33, 0.25);
+        height: 58px;
+        background: linear-gradient(145deg, #F0D27A, #D9B14A);
         box-sizing: border-box;
+        margin: 0;
+        padding: 0;
     }
 
-    /* Casa Escura (Mogno / Castanho Escuro da foto) via botão */
-    .wood-frame button {
+    /* Casa Escura (Mogno Profundo da foto) */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button {
         width: 100% !important;
-        aspect-ratio: 1 / 1 !important;
-        min-height: 54px !important;
+        height: 58px !important;
+        min-height: 58px !important;
+        max-height: 58px !important;
         padding: 0 !important;
         margin: 0 !important;
         border-radius: 0px !important;
-        font-size: 28px !important;
-        line-height: 1 !important;
-        border: 0.5px solid rgba(30, 14, 5, 0.4) !important;
+        border: none !important;
+        box-shadow: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         box-sizing: border-box !important;
-        transition: filter 0.12s ease, transform 0.1s ease !important;
     }
 
-    /* Casa escura normal */
-    .wood-frame button[kind="secondary"] {
-        background: linear-gradient(145deg, #542A14, #3E1D0C) !important;
-        color: #FFF8DC !important;
+    /* Fundo Mogno da casa escura (mesmo quando desabilitado no turno do oponente!) */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[kind="secondary"],
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[kind="secondary"]:disabled {
+        background: linear-gradient(145deg, #522813, #3B1A0A) !important;
+        opacity: 1 !important;
     }
 
-    /* Casa de destino válido destacada com brilho verde-esmeralda translúcido */
-    .wood-frame button[kind="primary"] {
-        background: radial-gradient(circle, #388E3C 35%, #2E1509 95%) !important;
-        border: 2px solid #A5D6A7 !important;
-        color: #E8F5E9 !important;
+    /* Casa de destino válido destacada em verde esmeralda */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[kind="primary"] {
+        background: radial-gradient(circle, #43A047 30%, #2B1206 95%) !important;
+        box-shadow: inset 0 0 12px #A5D6A7 !important;
     }
 
-    .wood-frame button:hover:not(:disabled) {
-        filter: brightness(1.22);
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button:hover:not(:disabled) {
+        filter: brightness(1.18);
         box-shadow: inset 0 0 10px #FFD700 !important;
-        z-index: 2;
+    }
+
+    /* Tamanho grande das peças e texto dentro do botão */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button p {
+        font-size: 36px !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        filter: drop-shadow(0px 3px 3px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Peça Marfim Clara (Jogador 1) */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[aria-label*="MARFIM"] p {
+        color: #F7DC88 !important;
+        text-shadow: 0 0 2px #5C3A21, 0 2px 4px #000000 !important;
+    }
+
+    /* Peça Ébano Escura (Jogador 2) */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[aria-label*="EBANO"] p {
+        color: #140A05 !important;
+        -webkit-text-stroke: 1.5px #C89D54 !important;
+        text-shadow: 0 2px 4px #000000 !important;
+    }
+
+    /* Peça selecionada ganha brilho dourado */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[aria-label*="SEL"] {
+        box-shadow: inset 0 0 14px 3px #FFD700 !important;
     }
     </style>
     """,
@@ -205,19 +242,30 @@ with top_c2:
         st.rerun()
 
 
-def get_wood_piece_icon(piece: int, is_selected: bool, is_captured_pending: bool) -> str:
-    """Ícones contrastantes combinando com madeira marfim e mogno."""
+def get_piece_display(piece: int, is_selected: bool, is_captured_pending: bool) -> str:
+    """Retorna símbolos grandes estilizados via CSS para combinar com madeira marfim e mogno."""
     if is_captured_pending:
-        return "✖️"  # Peça já saltada aguardando remoção ao final do combo
-    icons = {
-        1: "🟡",   # Peça Marfim / Dourada clara (combina com as casas claras da foto)
-        2: "👑",   # Dama Marfim Coroada
-        -1: "⚫",  # Peça Ébano / Preta torneada (combina com a moldura escura)
-        -2: "♚",   # Dama Ébano Coroada
+        return "✖"
+    symbols = {
+        1: "◉",   # Pedra Marfim torneada (com anel interno)
+        2: "♛",   # Dama Marfim coroada
+        -1: "◉",  # Pedra Ébano torneada (com borda dourada via CSS)
+        -2: "♛",  # Dama Ébano coroada
         0: " ",
     }
-    symbol = icons.get(piece, " ")
-    return f"✨{symbol}" if is_selected else symbol
+    return symbols.get(piece, " ")
+
+
+def get_piece_tag(piece: int, is_selected: bool) -> str:
+    """Gera identificador no help/aria-label para o CSS colorir cada peça."""
+    tag = ""
+    if piece > 0:
+        tag = "MARFIM"
+    elif piece < 0:
+        tag = "EBANO"
+    if is_selected:
+        tag += " SEL"
+    return tag.strip()
 @st.fragment(run_every=2)
 def render_game_board():
     engine: DamasEngine = room["engine"]
@@ -234,8 +282,8 @@ def render_game_board():
     # Placar e Indicador de Turno
     score = engine.get_score()
     s1, s2, s3 = st.columns(3)
-    s1.metric(f"🟡 {p1_name}", f"{score['white']} peças")
-    s2.metric(f"⚫ {p2_name}", f"{score['black']} peças")
+    s1.metric(f"🟡 Marfim ({p1_name})", f"{score['white']} peças")
+    s2.metric(f"⚫ Ébano ({p2_name})", f"{score['black']} peças")
 
     if room["players"][-1] is None:
         s3.warning("⏳ Aguardando 2º jogador...")
@@ -261,57 +309,63 @@ def render_game_board():
         sr, sc = st.session_state.selected_pos
         valid_destinations = engine.get_valid_destinations_for_piece(sr, sc)
 
-    # Perspectiva do jogador (grande diagonal escura sempre à esquerda de quem joga!)
+    # Perspectiva do jogador (grande diagonal escura sempre à esquerda de quem joga)
     row_order = range(8) if my_side == 1 else range(7, -1, -1)
     col_order = range(8) if my_side == 1 else range(7, -1, -1)
 
-    st.markdown('<div class="wood-frame">', unsafe_allow_html=True)
-    for r in row_order:
-        cols = st.columns(8)
-        for idx, c in enumerate(col_order):
-            with cols[idx]:
-                # Casas claras (marfim) não são jogáveis
-                if (r + c) % 2 == 0:
-                    st.markdown('<div class="light-wood-square"></div>', unsafe_allow_html=True)
-                    continue
+    # Container com borda nativa: o CSS transforma este container na moldura de madeira da foto
+    with st.container(border=True):
+        for r in row_order:
+            cols = st.columns(8)
+            for idx, c in enumerate(col_order):
+                with cols[idx]:
+                    # Casas claras (marfim)
+                    if (r + c) % 2 == 0:
+                        st.markdown('<div class="light-wood-square"></div>', unsafe_allow_html=True)
+                        continue
 
-                piece = engine.board[r][c]
-                is_selected = st.session_state.selected_pos == (r, c)
-                is_valid_dest = (r, c) in valid_destinations
-                is_captured_pending = (r, c) in engine.captured_in_chain
+                    piece = engine.board[r][c]
+                    is_selected = st.session_state.selected_pos == (r, c)
+                    is_valid_dest = (r, c) in valid_destinations
+                    is_captured_pending = (r, c) in engine.captured_in_chain
 
-                label = "🟢" if is_valid_dest else get_wood_piece_icon(piece, is_selected, is_captured_pending)
-                btn_type = "primary" if is_valid_dest else "secondary"
+                    label = "•" if is_valid_dest else get_piece_display(piece, is_selected, is_captured_pending)
+                    btn_type = "primary" if is_valid_dest else "secondary"
+                    piece_tag = get_piece_tag(piece, is_selected)
 
-                disabled = (
-                    room["players"][-1] is None
-                    or engine.turn != my_side
-                    or engine.winner is not None
-                )
+                    disabled = (
+                        room["players"][-1] is None
+                        or engine.turn != my_side
+                        or engine.winner is not None
+                    )
 
-                if st.button(label, key=f"sq_{r}_{c}_{engine.move_count}", type=btn_type, disabled=disabled):
-                    with room["lock"]:
-                        if is_valid_dest and st.session_state.selected_pos is not None:
-                            orig_r, orig_c = st.session_state.selected_pos
-                            success, msg = engine.make_move(my_side, orig_r, orig_c, r, c)
-                            st.session_state.feedback_msg = msg
-                            if success:
-                                st.session_state.selected_pos = engine.must_continue_from
-                            st.rerun()
-
-                        elif engine.is_player_piece(piece, my_side):
-                            if engine.must_continue_from is not None and (r, c) != engine.must_continue_from:
-                                st.session_state.feedback_msg = "Continue a captura múltipla com a mesma peça!"
-                            else:
-                                st.session_state.selected_pos = (r, c)
-                            st.rerun()
-
-                        else:
-                            if engine.must_continue_from is None:
-                                st.session_state.selected_pos = None
+                    if st.button(
+                        label,
+                        key=f"sq_{r}_{c}_{engine.move_count}",
+                        type=btn_type,
+                        disabled=disabled,
+                        help=piece_tag if piece_tag else None,
+                    ):
+                        with room["lock"]:
+                            if is_valid_dest and st.session_state.selected_pos is not None:
+                                orig_r, orig_c = st.session_state.selected_pos
+                                success, msg = engine.make_move(my_side, orig_r, orig_c, r, c)
+                                st.session_state.feedback_msg = msg
+                                if success:
+                                    st.session_state.selected_pos = engine.must_continue_from
                                 st.rerun()
 
-    st.markdown("</div>", unsafe_allow_html=True)
+                            elif engine.is_player_piece(piece, my_side):
+                                if engine.must_continue_from is not None and (r, c) != engine.must_continue_from:
+                                    st.session_state.feedback_msg = "Continue a captura múltipla com a mesma peça!"
+                                else:
+                                    st.session_state.selected_pos = (r, c)
+                                st.rerun()
+
+                            else:
+                                if engine.must_continue_from is None:
+                                    st.session_state.selected_pos = None
+                                    st.rerun()
 
     if engine.winner is not None:
         st.divider()
@@ -320,6 +374,5 @@ def render_game_board():
                 engine.reset()
                 st.session_state.selected_pos = None
                 st.rerun()
-
 
 render_game_board()
