@@ -43,7 +43,7 @@ class RoomManager:
             room = self.rooms[code]
             if room["players"][-1] is None:
                 room["players"][-1] = player_name
-                return True, -1, "Conectado com as Peças Vermelhas!"
+                return True, -1, "Conectado com as Peças Pretas!"
             return False, 0, "Esta sala já está cheia."
 
     def get_room(self, code: str) -> Dict[str, Any] | None:
@@ -54,62 +54,68 @@ def get_room_manager() -> RoomManager:
     return RoomManager()
 
 manager = get_room_manager()
-
 # =====================================================================
 # 2. CSS UNIVERSAL DO TABULEIRO PRETO & BRANCO E PEÇAS GRANDES
 # =====================================================================
 st.markdown(
     """
     <style>
-    /* Moldura externa preta elegante envolvendo o tabuleiro */
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) {
-        background-color: #111111 !important;
-        padding: 14px !important;
+    /* Moldura externa escura elegante envolvendo o tabuleiro */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square),
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) {
+        background-color: #1A1A1A !important;
+        padding: 12px !important;
         border-radius: 10px !important;
         border: 4px solid #000000 !important;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35) !important;
         max-width: 520px !important;
         margin: 0 auto !important;
     }
 
     /* Zera espaçamentos entre linhas e colunas para formar a grade perfeita */
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="stVerticalBlock"] {
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) div[data-testid="stVerticalBlock"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) div[data-testid="stVerticalBlock"] {
         gap: 0px !important;
     }
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="stHorizontalBlock"] {
+
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) div[data-testid="stHorizontalBlock"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) div[data-testid="stHorizontalBlock"] {
         gap: 0px !important;
         margin: 0px !important;
         display: flex !important;
         flex-wrap: nowrap !important;
     }
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="column"],
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="stColumn"] {
+
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) div[data-testid="column"],
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) div[data-testid="stColumn"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) div[data-testid="column"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) div[data-testid="stColumn"] {
         padding: 0px !important;
         min-width: 12.5% !important;
         width: 12.5% !important;
         flex: 1 1 12.5% !important;
     }
 
-    /* Casa Clara (Branco Puro) */
+    /* Casa Clara (Cinza-gelo / Branco suave) */
     .white-square {
-        width: 100%;
-        height: 60px;
-        background-color: #FFFFFF;
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+        width: 100% !important;
+        height: 60px !important;
+        background-color: #EAEAEA !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
     }
 
-    /* Casa Escura (Preta) — seletores universais para qualquer versão do Streamlit */
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button,
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-secondary"],
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-secondary"]:disabled {
+    /* Casa Escura (Grafite/Chumbo — alto contraste tanto para ⚪ quanto para ⚫) */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button,
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) button {
         width: 100% !important;
         height: 60px !important;
         min-height: 60px !important;
         max-height: 60px !important;
-        background-color: #1C1C1C !important;
-        background: #1C1C1C !important;
+        background: #3A3F47 !important;
+        background-color: #3A3F47 !important;
         border-radius: 0px !important;
         border: none !important;
         padding: 0 !important;
@@ -119,36 +125,41 @@ st.markdown(
         align-items: center !important;
         justify-content: center !important;
         box-shadow: none !important;
+        color: #FFFFFF !important;
     }
 
     /* Casa de destino válido destacada em verde vibrante */
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-primary"],
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[kind="primary"] {
-        width: 100% !important;
-        height: 60px !important;
-        min-height: 60px !important;
-        max-height: 60px !important;
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[kind="primary"],
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-primary"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) button[kind="primary"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) button[data-testid="stBaseButton-primary"] {
         background: radial-gradient(circle, #2E7D32 45%, #1B5E20 100%) !important;
-        border-radius: 0px !important;
         border: 2px solid #81C784 !important;
-        padding: 0 !important;
-        margin: 0 !important;
         box-shadow: inset 0 0 12px #A5D6A7 !important;
     }
 
-    /* Hover dourado na casa preta ativa */
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button:hover:not(:disabled) {
-        background-color: #2E2E2E !important;
+    /* Hover dourado na casa escura ativa */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button:hover:not(:disabled),
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) button:hover:not(:disabled) {
+        background: #4F5661 !important;
         box-shadow: inset 0 0 10px #FFD700 !important;
     }
 
-    /* Aumenta bastante o tamanho das peças dentro da casa preta */
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button p,
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button span {
-        font-size: 40px !important;
+    /* Aumenta o tamanho das peças dentro da casa escura */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button p,
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button span,
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) button p,
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) button span {
+        font-size: 36px !important;
         line-height: 1 !important;
         margin: 0 !important;
         padding: 0 !important;
+    }
+
+    /* Remove margem extra do stElementContainer dentro do tabuleiro */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) div[data-testid="stElementContainer"],
+    div[data-testid="stVerticalBlock"]:has(> div .board-anchor) div[data-testid="stElementContainer"] {
+        margin-bottom: 0px !important;
     }
     </style>
     """,
@@ -167,8 +178,7 @@ if "selected_pos" not in st.session_state:
     st.session_state.selected_pos = None
 if "feedback_msg" not in st.session_state:
     st.session_state.feedback_msg = ""
-
-# =====================================================================
+    # =====================================================================
 # 4. LOBBY DE ACESSO
 # =====================================================================
 st.title("🏁 Damas Preto & Branco Multiplayer")
@@ -180,7 +190,7 @@ if st.session_state.room_code is None:
     with col1:
         st.subheader("Criar Nova Mesa")
         name_create = st.text_input("Seu apelido", key="name_create", placeholder="Ex: André")
-        if st.button("Criar Mesa (Peças Amarelas 🟡)", type="primary", use_container_width=True):
+        if st.button("Criar Mesa (Peças Brancas ⚪)", type="primary", use_container_width=True):
             if name_create.strip():
                 code = manager.create_room(name_create.strip())
                 st.session_state.room_code = code
@@ -194,7 +204,7 @@ if st.session_state.room_code is None:
         st.subheader("Entrar em Mesa")
         name_join = st.text_input("Seu apelido", key="name_join", placeholder="Ex: Ana")
         code_input = st.text_input("Código da Mesa", key="code_input", placeholder="Ex: B4K9P").upper()
-        if st.button("Entrar na Mesa (Peças Vermelhas 🔴)", use_container_width=True):
+        if st.button("Entrar na Mesa (Peças Pretas ⚫)", use_container_width=True):
             if not name_join.strip() or not code_input.strip():
                 st.warning("Informe seu apelido e o código da mesa.")
             else:
@@ -207,8 +217,7 @@ if st.session_state.room_code is None:
                 else:
                     st.error(msg)
     st.stop()
-
-# =====================================================================
+    # =====================================================================
 # 5. SALA DE JOGO EM TEMPO REAL
 # =====================================================================
 room = manager.get_room(st.session_state.room_code)
@@ -229,18 +238,19 @@ with top_c2:
         st.rerun()
 
 def get_piece_display(piece: int, is_selected: bool, is_captured_pending: bool) -> str:
-    """Ícones grandes e contrastantes (Amarelo vs Vermelho) sobre casas pretas."""
+    """Ícones grandes e contrastantes (Brancas vs Pretas) sobre casas grafite."""
     if is_captured_pending:
         return "✖️"
     icons = {
-        1: "🟡",   # Pedra Amarela
-        2: "👑",   # Dama Amarela
-        -1: "🔴",  # Pedra Vermelha
-        -2: "♦️",  # Dama Vermelha
-        0: " ",
+        1: "⚪",      # Pedra Branca
+        2: "♔",       # Dama Branca
+        -1: "⚫",     # Pedra Preta
+        -2: "♚",      # Dama Preta
+        0: "\u200b",  # Espaço invisível (mantém o tamanho da casa)
     }
-    symbol = icons.get(piece, " ")
+    symbol = icons.get(piece, "\u200b")
     return f"✨{symbol}" if is_selected else symbol
+
 @st.fragment(run_every=2)
 def render_game_board():
     engine: DamasEngine = room["engine"]
@@ -257,8 +267,8 @@ def render_game_board():
     # Placar e Indicador de Turno
     score = engine.get_score()
     s1, s2, s3 = st.columns(3)
-    s1.metric(f"🟡 Amarelas ({p1_name})", f"{score['white']} peças")
-    s2.metric(f"🔴 Vermelhas ({p2_name})", f"{score['black']} peças")
+    s1.metric(f"⚪ Brancas ({p1_name})", f"{score['white']} peças")
+    s2.metric(f"⚫ Pretas ({p2_name})", f"{score['black']} peças")
 
     if room["players"][-1] is None:
         s3.warning("⏳ Aguardando 2º jogador...")
@@ -288,13 +298,14 @@ def render_game_board():
     row_order = range(8) if my_side == 1 else range(7, -1, -1)
     col_order = range(8) if my_side == 1 else range(7, -1, -1)
 
-    # Container com borda nativa transformado em moldura preta pelo CSS
+    # Container com borda nativa transformado em moldura escura pelo CSS
     with st.container(border=True):
+        st.markdown('<div class="board-anchor" style="display:none;"></div>', unsafe_allow_html=True)
         for r in row_order:
             cols = st.columns(8)
             for idx, c in enumerate(col_order):
                 with cols[idx]:
-                    # Casas claras (branco puro)
+                    # Casas claras (cinza-gelo / branco suave)
                     if (r + c) % 2 == 0:
                         st.markdown('<div class="white-square"></div>', unsafe_allow_html=True)
                         continue
