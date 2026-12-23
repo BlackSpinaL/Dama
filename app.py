@@ -6,8 +6,8 @@ from typing import Dict, Any
 from game_logic import DamasEngine
 
 st.set_page_config(
-    page_title="Damas Clássico de Madeira - Multiplayer",
-    page_icon="🪵",
+    page_title="Damas Preto & Branco - Multiplayer",
+    page_icon="🏁",
     layout="centered",
 )
 
@@ -43,125 +43,112 @@ class RoomManager:
             room = self.rooms[code]
             if room["players"][-1] is None:
                 room["players"][-1] = player_name
-                return True, -1, "Conectado com as Peças Escuras (Ébano)!"
+                return True, -1, "Conectado com as Peças Vermelhas!"
             return False, 0, "Esta sala já está cheia."
 
     def get_room(self, code: str) -> Dict[str, Any] | None:
         return self.rooms.get(code)
 
-
 @st.cache_resource
 def get_room_manager() -> RoomManager:
     return RoomManager()
 
-
 manager = get_room_manager()
+
 # =====================================================================
-# 2. CSS NATIVO DO TABULEIRO DE MADEIRA (IGUAL À FOTO) E PEÇAS GRANDES
+# 2. CSS UNIVERSAL DO TABULEIRO PRETO & BRANCO E PEÇAS GRANDES
 # =====================================================================
 st.markdown(
     """
     <style>
-    /* Moldura externa de madeira nobre castanho-dourada envolvendo o container do tabuleiro */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) {
-        background: linear-gradient(135deg, #8B5A2B 0%, #B8860B 25%, #6B4226 50%, #A67B5B 75%, #5C3A21 100%) !important;
-        padding: 18px !important;
+    /* Moldura externa preta elegante envolvendo o tabuleiro */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) {
+        background-color: #111111 !important;
+        padding: 14px !important;
         border-radius: 10px !important;
-        border: 4px solid #3E220F !important;
-        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), inset 0 0 10px rgba(0, 0, 0, 0.8) !important;
-        max-width: 530px !important;
+        border: 4px solid #000000 !important;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+        max-width: 520px !important;
         margin: 0 auto !important;
     }
 
-    /* Remove qualquer espaço entre linhas e colunas dentro da moldura */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="stVerticalBlock"] {
+    /* Zera espaçamentos entre linhas e colunas para formar a grade perfeita */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="stVerticalBlock"] {
         gap: 0px !important;
     }
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="stHorizontalBlock"] {
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="stHorizontalBlock"] {
         gap: 0px !important;
         margin: 0px !important;
         display: flex !important;
         flex-wrap: nowrap !important;
     }
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="column"],
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) div[data-testid="stColumn"] {
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="column"],
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) [data-testid="stColumn"] {
         padding: 0px !important;
         min-width: 12.5% !important;
         width: 12.5% !important;
         flex: 1 1 12.5% !important;
     }
 
-    /* Casa Clara (Marfim / Amarelo-Palha da foto) */
-    .light-wood-square {
+    /* Casa Clara (Branco Puro) */
+    .white-square {
         width: 100%;
-        aspect-ratio: 1 / 1;
-        height: 58px;
-        background: linear-gradient(145deg, #F0D27A, #D9B14A);
+        height: 60px;
+        background-color: #FFFFFF;
         box-sizing: border-box;
         margin: 0;
         padding: 0;
     }
 
-    /* Casa Escura (Mogno Profundo da foto) */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button {
+    /* Casa Escura (Preta) — seletores universais para qualquer versão do Streamlit */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button,
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-secondary"],
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-secondary"]:disabled {
         width: 100% !important;
-        height: 58px !important;
-        min-height: 58px !important;
-        max-height: 58px !important;
-        padding: 0 !important;
-        margin: 0 !important;
+        height: 60px !important;
+        min-height: 60px !important;
+        max-height: 60px !important;
+        background-color: #1C1C1C !important;
+        background: #1C1C1C !important;
         border-radius: 0px !important;
         border: none !important;
-        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        opacity: 1 !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        box-sizing: border-box !important;
+        box-shadow: none !important;
     }
 
-    /* Fundo Mogno da casa escura (mesmo quando desabilitado no turno do oponente!) */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[kind="secondary"],
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[kind="secondary"]:disabled {
-        background: linear-gradient(145deg, #522813, #3B1A0A) !important;
-        opacity: 1 !important;
-    }
-
-    /* Casa de destino válido destacada em verde esmeralda */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[kind="primary"] {
-        background: radial-gradient(circle, #43A047 30%, #2B1206 95%) !important;
+    /* Casa de destino válido destacada em verde vibrante */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[data-testid="stBaseButton-primary"],
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) button[kind="primary"] {
+        width: 100% !important;
+        height: 60px !important;
+        min-height: 60px !important;
+        max-height: 60px !important;
+        background: radial-gradient(circle, #2E7D32 45%, #1B5E20 100%) !important;
+        border-radius: 0px !important;
+        border: 2px solid #81C784 !important;
+        padding: 0 !important;
+        margin: 0 !important;
         box-shadow: inset 0 0 12px #A5D6A7 !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button:hover:not(:disabled) {
-        filter: brightness(1.18);
+    /* Hover dourado na casa preta ativa */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button:hover:not(:disabled) {
+        background-color: #2E2E2E !important;
         box-shadow: inset 0 0 10px #FFD700 !important;
     }
 
-    /* Tamanho grande das peças e texto dentro do botão */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button p {
-        font-size: 36px !important;
+    /* Aumenta bastante o tamanho das peças dentro da casa preta */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button p,
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.white-square) .stButton > button span {
+        font-size: 40px !important;
         line-height: 1 !important;
         margin: 0 !important;
         padding: 0 !important;
-        filter: drop-shadow(0px 3px 3px rgba(0, 0, 0, 0.75));
-    }
-
-    /* Peça Marfim Clara (Jogador 1) */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[aria-label*="MARFIM"] p {
-        color: #F7DC88 !important;
-        text-shadow: 0 0 2px #5C3A21, 0 2px 4px #000000 !important;
-    }
-
-    /* Peça Ébano Escura (Jogador 2) */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[aria-label*="EBANO"] p {
-        color: #140A05 !important;
-        -webkit-text-stroke: 1.5px #C89D54 !important;
-        text-shadow: 0 2px 4px #000000 !important;
-    }
-
-    /* Peça selecionada ganha brilho dourado */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.light-wood-square) button[aria-label*="SEL"] {
-        box-shadow: inset 0 0 14px 3px #FFD700 !important;
     }
     </style>
     """,
@@ -184,7 +171,7 @@ if "feedback_msg" not in st.session_state:
 # =====================================================================
 # 4. LOBBY DE ACESSO
 # =====================================================================
-st.title("🪵 Damas Clássico Multiplayer")
+st.title("🏁 Damas Preto & Branco Multiplayer")
 
 if st.session_state.room_code is None:
     st.markdown("Partida online em tempo real seguindo as **Regras Oficiais de Damas**.")
@@ -192,8 +179,8 @@ if st.session_state.room_code is None:
 
     with col1:
         st.subheader("Criar Nova Mesa")
-        name_create = st.text_input("Seu apelido", key="name_create", placeholder="Ex: Carlos")
-        if st.button("Criar Mesa (Peças Marfim)", type="primary", use_container_width=True):
+        name_create = st.text_input("Seu apelido", key="name_create", placeholder="Ex: André")
+        if st.button("Criar Mesa (Peças Amarelas 🟡)", type="primary", use_container_width=True):
             if name_create.strip():
                 code = manager.create_room(name_create.strip())
                 st.session_state.room_code = code
@@ -207,7 +194,7 @@ if st.session_state.room_code is None:
         st.subheader("Entrar em Mesa")
         name_join = st.text_input("Seu apelido", key="name_join", placeholder="Ex: Ana")
         code_input = st.text_input("Código da Mesa", key="code_input", placeholder="Ex: B4K9P").upper()
-        if st.button("Entrar na Mesa (Peças Ébano)", use_container_width=True):
+        if st.button("Entrar na Mesa (Peças Vermelhas 🔴)", use_container_width=True):
             if not name_join.strip() or not code_input.strip():
                 st.warning("Informe seu apelido e o código da mesa.")
             else:
@@ -241,31 +228,19 @@ with top_c2:
         st.session_state.selected_pos = None
         st.rerun()
 
-
 def get_piece_display(piece: int, is_selected: bool, is_captured_pending: bool) -> str:
-    """Retorna símbolos grandes estilizados via CSS para combinar com madeira marfim e mogno."""
+    """Ícones grandes e contrastantes (Amarelo vs Vermelho) sobre casas pretas."""
     if is_captured_pending:
-        return "✖"
-    symbols = {
-        1: "◉",   # Pedra Marfim torneada (com anel interno)
-        2: "♛",   # Dama Marfim coroada
-        -1: "◉",  # Pedra Ébano torneada (com borda dourada via CSS)
-        -2: "♛",  # Dama Ébano coroada
+        return "✖️"
+    icons = {
+        1: "🟡",   # Pedra Amarela
+        2: "👑",   # Dama Amarela
+        -1: "🔴",  # Pedra Vermelha
+        -2: "♦️",  # Dama Vermelha
         0: " ",
     }
-    return symbols.get(piece, " ")
-
-
-def get_piece_tag(piece: int, is_selected: bool) -> str:
-    """Gera identificador no help/aria-label para o CSS colorir cada peça."""
-    tag = ""
-    if piece > 0:
-        tag = "MARFIM"
-    elif piece < 0:
-        tag = "EBANO"
-    if is_selected:
-        tag += " SEL"
-    return tag.strip()
+    symbol = icons.get(piece, " ")
+    return f"✨{symbol}" if is_selected else symbol
 @st.fragment(run_every=2)
 def render_game_board():
     engine: DamasEngine = room["engine"]
@@ -282,8 +257,8 @@ def render_game_board():
     # Placar e Indicador de Turno
     score = engine.get_score()
     s1, s2, s3 = st.columns(3)
-    s1.metric(f"🟡 Marfim ({p1_name})", f"{score['white']} peças")
-    s2.metric(f"⚫ Ébano ({p2_name})", f"{score['black']} peças")
+    s1.metric(f"🟡 Amarelas ({p1_name})", f"{score['white']} peças")
+    s2.metric(f"🔴 Vermelhas ({p2_name})", f"{score['black']} peças")
 
     if room["players"][-1] is None:
         s3.warning("⏳ Aguardando 2º jogador...")
@@ -313,15 +288,15 @@ def render_game_board():
     row_order = range(8) if my_side == 1 else range(7, -1, -1)
     col_order = range(8) if my_side == 1 else range(7, -1, -1)
 
-    # Container com borda nativa: o CSS transforma este container na moldura de madeira da foto
+    # Container com borda nativa transformado em moldura preta pelo CSS
     with st.container(border=True):
         for r in row_order:
             cols = st.columns(8)
             for idx, c in enumerate(col_order):
                 with cols[idx]:
-                    # Casas claras (marfim)
+                    # Casas claras (branco puro)
                     if (r + c) % 2 == 0:
-                        st.markdown('<div class="light-wood-square"></div>', unsafe_allow_html=True)
+                        st.markdown('<div class="white-square"></div>', unsafe_allow_html=True)
                         continue
 
                     piece = engine.board[r][c]
@@ -329,9 +304,8 @@ def render_game_board():
                     is_valid_dest = (r, c) in valid_destinations
                     is_captured_pending = (r, c) in engine.captured_in_chain
 
-                    label = "•" if is_valid_dest else get_piece_display(piece, is_selected, is_captured_pending)
+                    label = "🟢" if is_valid_dest else get_piece_display(piece, is_selected, is_captured_pending)
                     btn_type = "primary" if is_valid_dest else "secondary"
-                    piece_tag = get_piece_tag(piece, is_selected)
 
                     disabled = (
                         room["players"][-1] is None
@@ -344,7 +318,6 @@ def render_game_board():
                         key=f"sq_{r}_{c}_{engine.move_count}",
                         type=btn_type,
                         disabled=disabled,
-                        help=piece_tag if piece_tag else None,
                     ):
                         with room["lock"]:
                             if is_valid_dest and st.session_state.selected_pos is not None:
