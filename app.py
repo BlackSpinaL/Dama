@@ -55,68 +55,62 @@ def get_room_manager() -> RoomManager:
 
 manager = get_room_manager()
 # =====================================================================
-# 2. CSS UNIVERSAL DO TABULEIRO DE MADEIRA (BRANCAS vs PRETAS)
+# 2. CSS UNIVERSAL — TABULEIRO VERDE CLÁSSICO + PEÇAS GRANDES (BRANCAS vs PRETAS)
 # =====================================================================
 st.markdown(
     """
     <style>
-    /* Moldura externa em madeira escura elegante APENAS no tabuleiro */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) {
-        background-color: #4A3525 !important;
-        padding: 12px !important;
-        border-radius: 10px !important;
-        border: 4px solid #2E1F14 !important;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35) !important;
-        max-width: 520px !important;
-        margin: 0 auto !important;
-    }
-
-    /* Zera espaçamentos entre linhas e colunas APENAS dentro do tabuleiro */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) div[data-testid="stVerticalBlock"] {
+    /* Zera espaçamentos e cria a grade perfeita APENAS nas 8 linhas do tabuleiro */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) {
         gap: 0px !important;
-    }
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) div[data-testid="stHorizontalBlock"] {
-        gap: 0px !important;
-        margin: 0px !important;
+        margin: 0px auto !important;
+        max-width: 544px !important;
         display: flex !important;
         flex-wrap: nowrap !important;
+        background-color: #2B4232 !important;
+        border-left: 8px solid #2B4232 !important;
+        border-right: 8px solid #2B4232 !important;
     }
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) div[data-testid="column"],
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) div[data-testid="stColumn"] {
+
+    /* Ajusta cada uma das 8 colunas da linha */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) > div[data-testid="column"],
+    div[data-testid="stHorizontalBlock"]:has(.white-square) > div[data-testid="stColumn"] {
         padding: 0px !important;
         min-width: 12.5% !important;
         width: 12.5% !important;
         flex: 1 1 12.5% !important;
     }
 
-    /* Força o wrapper do botão a preencher 100% da largura da casa */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) div[data-testid="stButton"],
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) div[data-testid="stElementContainer"] {
-        width: 100% !important;
+    /* Remove margens extras dos wrappers dentro das linhas do tabuleiro */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) div[data-testid="stVerticalBlock"],
+    div[data-testid="stHorizontalBlock"]:has(.white-square) div[data-testid="stButton"],
+    div[data-testid="stHorizontalBlock"]:has(.white-square) div[data-testid="stElementContainer"] {
+        gap: 0px !important;
         margin: 0px !important;
         padding: 0px !important;
+        width: 100% !important;
     }
 
-    /* Casa Clara (Bege claro) */
+    /* Casa Clara (Creme suave) */
     .white-square {
         width: 100% !important;
-        height: 60px !important;
-        background-color: #F0D9B5 !important;
+        height: 68px !important;
+        background-color: #EEEDD2 !important;
         box-sizing: border-box !important;
         margin: 0 !important;
         padding: 0 !important;
         display: block !important;
     }
 
-    /* Casa Escura (Marrom madeira) — preenche 100% mesmo quando vazia */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) button {
+    /* Casa Escura (Verde-torneio — alto contraste para ⚪ e ⚫) */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button {
         width: 100% !important;
         min-width: 100% !important;
-        height: 60px !important;
-        min-height: 60px !important;
-        max-height: 60px !important;
-        background: #B58863 !important;
-        background-color: #B58863 !important;
+        height: 68px !important;
+        min-height: 68px !important;
+        max-height: 68px !important;
+        background: #4E7A5B !important;
+        background-color: #4E7A5B !important;
         border-radius: 0px !important;
         border: none !important;
         padding: 0 !important;
@@ -127,26 +121,29 @@ st.markdown(
         justify-content: center !important;
         box-shadow: none !important;
         color: #1A1A1A !important;
+        overflow: hidden !important;
     }
 
-    /* Casa de destino válido destacada em verde vibrante */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) button[kind="primary"],
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) button[data-testid="stBaseButton-primary"] {
-        background: radial-gradient(circle, #2E7D32 45%, #1B5E20 100%) !important;
-        border: 2px solid #81C784 !important;
-        box-shadow: inset 0 0 12px #A5D6A7 !important;
+    /* Casa de destino válido destacada em amarelo/dourado */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button[kind="primary"],
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button[data-testid="stBaseButton-primary"] {
+        background: radial-gradient(circle, #F1C40F 35%, #C99700 100%) !important;
+        border: 2px solid #FFF3B0 !important;
+        box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.5) !important;
     }
 
-    /* Hover suave iluminando a casa de madeira */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) button:hover:not(:disabled) {
-        background: #C49A76 !important;
-        box-shadow: inset 0 0 10px #FFD700 !important;
+    /* Hover suave iluminando a casa verde */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button:hover:not(:disabled) {
+        background: #5E8E6C !important;
+        box-shadow: inset 0 0 10px #FFE066 !important;
     }
 
-    /* Tamanho das peças */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) button p,
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(.board-anchor) button span {
-        font-size: 36px !important;
+    /* Força o tamanho GRANDE das peças em qualquer versão do Streamlit */
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button,
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button p,
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button span,
+    div[data-testid="stHorizontalBlock"]:has(.white-square) button div[data-testid="stMarkdownContainer"] p {
+        font-size: 44px !important;
         line-height: 1 !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -228,7 +225,7 @@ with top_c2:
         st.rerun()
 
 def get_piece_display(piece: int, is_selected: bool, is_captured_pending: bool) -> str:
-    """Ícones grandes e contrastantes (Brancas vs Pretas) sobre casas de madeira."""
+    """Ícones grandes e contrastantes (Brancas vs Pretas) sobre casas verdes."""
     if is_captured_pending:
         return "✖️"
     icons = {
@@ -288,14 +285,12 @@ def render_game_board():
     row_order = range(8) if my_side == 1 else range(7, -1, -1)
     col_order = range(8) if my_side == 1 else range(7, -1, -1)
 
-    # Container com borda nativa transformado em moldura de madeira pelo CSS
     with st.container(border=True):
-        st.markdown('<div class="board-anchor" style="display:none;"></div>', unsafe_allow_html=True)
         for r in row_order:
             cols = st.columns(8)
             for idx, c in enumerate(col_order):
                 with cols[idx]:
-                    # Casas claras (bege claro)
+                    # Casas claras (creme suave)
                     if (r + c) % 2 == 0:
                         st.markdown('<div class="white-square"></div>', unsafe_allow_html=True)
                         continue
