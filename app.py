@@ -1,438 +1,325 @@
-import uuid
-from threading import RLock
-from collections import defaultdict
-
 import streamlit as st
-
-from game_logic import (
-    DamasEngine,
-    WHITE,
-    BLACK,
-    piece_color,
-    DARK_SQUARE,
-)
+import threading
+import random
+import string
+from typing import Dict, Any
+from game_logic import DamasEngine
 
 st.set_page_config(
-    page_title="Damas Multiplayer Online",
-    page_icon="♟️",
+    page_title="Damas Clássico de Madeira - Multiplayer",
+    page_icon="🪵",
     layout="centered",
 )
 
+# =====================================================================
+# 1. GERENCIADOR DE SALAS GLOBAL EM MEMÓRIA (@st.cache_resource)
+# =====================================================================
+class RoomManager:
+    def __init__(self):
+        self.rooms: Dict[str, Dict[str, Any]] = {}
+        self.lock = threading.Lock()
+
+    def generate_code(self) -> str:
+        while True:
+            code = "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
+            if code not in self.rooms:
+                return code
+
+    def create_room(self, player_name: str) -> str:
+        with self.lock:
+            code = self.generate_code()
+            self.rooms[code] = {
+                "engine": DamasEngine(),
+                "players": {1: player_name, -1: None},
+                "lock": threading.Lock(),
+            }
+            return code
+
+    def join_room(self, code: str, player_name: str) -> tuple[bool, int, str]:
+        code = code.strip().upper()
+        with self.lock:
+            if code not in self.rooms:
+                return False, 0, "Sala não encontrada."
+            room = self.rooms[code]
+            if room["players"][-1] is None:
+                room["players"][-1] = player_name
+                return True, -1, "Conectado com as Peças Escuras (Ébano)!"
+            return False, 0, "Esta sala já está cheia."
+
+    def get_room(self, code: str) -> Dict[str, Any] | None:
+        return self.rooms.get(code)
+
+
+@st.cache_resource
+def get_room_manager() -> RoomManager:
+    return RoomManager()
+
+
+manager = get_room_manager()
+
+# =====================================================================
+# 2. ESTILIZAÇÃO DO TABULEIRO DE MADEIRA (IDÊNTICO À FOTO) E PEÇAS
+# =====================================================================
 st.markdown(
     """
     <style>
-    div[data-testid="stButton"] > button {
-        min-height: 46px;
-        padding: 0;
-        font-size: 22px;
-        line-height: 1;
+    /* Moldura externa de madeira nobre castanho-dourada */
+    .wood-frame {
+        background: linear-gradient(135deg, #8B5A2B 0%, #B8860B 25%, #6B4226 50%, #A67B5B 75%, #5C3A21 100%);
+        padding: 16px;
+        border-radius: 10px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 0 8px rgba(0, 0, 0, 0.7);
+        border: 3px solid #3E220F;
+        max-width: 520px;
+        margin: 0 auto;
+    }
+
+    /* Zera espaçamentos entre colunas do tabuleiro para unir as casas de madeira */
+    .wood-frame div[data-testid="stHorizontalBlock"] {
+        gap: 0px !important;
+        margin-bottom: 0px !important;
+    }
+    .wood-frame div[data-testid="column"] {
+        padding: 0px !important;
+    }
+
+    /* Casa Clara (Marfim / Amarelo-Palha da foto) */
+    .light-wood-square {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        min-height: 54px;
+        background: linear-gradient(145deg, #EDD07D, #DFB958);
+        border: 0.5px solid rgba(92, 58, 33, 0.25);
+        box-sizing: border-box;
+    }
+
+    /* Casa Escura (Mogno / Castanho Escuro da foto) via botão */
+    .wood-frame button {
+        width: 100% !important;
+        aspect-ratio: 1 / 1 !important;
+        min-height: 54px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0px !important;
+        font-size: 28px !important;
+        line-height: 1 !important;
+        border: 0.5px solid rgba(30, 14, 5, 0.4) !important;
+        box-sizing: border-box !important;
+        transition: filter 0.12s ease, transform 0.1s ease !important;
+    }
+
+    /* Casa escura normal */
+    .wood-frame button[kind="secondary"] {
+        background: linear-gradient(145deg, #542A14, #3E1D0C) !important;
+        color: #FFF8DC !important;
+    }
+
+    /* Casa de destino válido destacada com brilho verde-esmeralda translúcido */
+    .wood-frame button[kind="primary"] {
+        background: radial-gradient(circle, #388E3C 35%, #2E1509 95%) !important;
+        border: 2px solid #A5D6A7 !important;
+        color: #E8F5E9 !important;
+    }
+
+    .wood-frame button:hover:not(:disabled) {
+        filter: brightness(1.22);
+        box-shadow: inset 0 0 10px #FFD700 !important;
+        z-index: 2;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
-
-
-class Room:
-    def __init__(self, code: str):
-        self.code = code
-        self.engine = DamasEngine()
-        self.players = {}  # token -> WHITE/BLACK
-        self.version = 0
-
-
-class RoomManager:
-    """
-    Estado global em memória do servidor.
-    Protegido por RLock para evitar dessincronização entre sessões.
-    """
-
-    def __init__(self):
-        self.rooms = {}
-        self.lock = RLock()
-
-    def _new_code(self):
-        import random
-        import string
-
-        while True:
-            code = "".join(random.choices(string.ascii_uppercase, k=4))
-            if code not in self.rooms:
-                return code
-
-    def create_room(self, token: str) -> str:
-        with self.lock:
-            code = self._new_code()
-            room = Room(code)
-            room.players[token] = WHITE
-            self.rooms[code] = room
-            return code
-
-    def join_room(self, code: str, token: str):
-        code = (code or "").strip().upper()
-
-        with self.lock:
-            room = self.rooms.get(code)
-            if room is None:
-                return None, "Sala não encontrada."
-
-            if token in room.players:
-                return room.players[token], "OK"
-
-            if len(room.players) >= 2:
-                return None, "Sala cheia."
-
-            used = set(room.players.values())
-            color = BLACK if WHITE in used else WHITE
-            room.players[token] = color
-            return color, "OK"
-
-    def snapshot(self, code: str, token: str):
-        with self.lock:
-            room = self.rooms.get(code)
-            if room is None:
-                return None
-
-            my_color = room.players.get(token)
-            if my_color is None:
-                return None
-
-            eng = room.engine
-            legal = []
-
-            if eng.winner is None and not eng.draw:
-                legal = [m.to_dict() for m in eng.legal_moves()]
-
-            return {
-                "board": [row[:] for row in eng.board],
-                "turn": eng.turn,
-                "winner": eng.winner,
-                "draw": eng.draw,
-                "version": room.version,
-                "my_color": my_color,
-                "players": list(room.players.values()),
-                "legal_moves": legal,
-                "status": "waiting" if len(room.players) < 2 else "playing",
-            }
-
-    def apply_move(self, code: str, token: str, version: int, path):
-        with self.lock:
-            room = self.rooms.get(code)
-            if room is None:
-                return False, "Sala não encontrada."
-
-            color = room.players.get(token)
-            if color is None:
-                return False, "Você não está nesta sala."
-
-            if room.engine.winner is not None or room.engine.draw:
-                return False, "Partida encerrada."
-
-            # Prevenção de clique duplo / estado velho
-            if version != room.version:
-                return False, "Estado desatualizado. Tente novamente."
-
-            # Prevenção de jogada fora do turno
-            if room.engine.turn != color:
-                return False, "Não é sua vez."
-
-            try:
-                room.engine.apply_move_by_path(path)
-            except ValueError as exc:
-                return False, str(exc)
-
-            room.version += 1
-            return True, "OK"
-
-
-@st.cache_resource
-def get_manager() -> RoomManager:
-    return RoomManager()
-
-
-def apply_and_rerun(manager, room_code, token, version, move):
-    path = [tuple(move["start"])] + [tuple(s) for s in move["steps"]]
-    ok, msg = manager.apply_move(room_code, token, version, path)
-
-    if ok:
-        st.session_state.selected = None
-        st.session_state.pending_options = []
-        st.rerun()
-    else:
-        st.error(msg)
-
-
-def handle_cell_click(r, c, snap, moves_by_start, manager, room_code, token):
-    if snap["winner"] is not None or snap["draw"]:
-        return
-
-    if snap["my_color"] != snap["turn"]:
-        st.toast("Não é sua vez.")
-        return
-
-    board = snap["board"]
-    piece = board[r][c]
-    selected = st.session_state.selected
-
-    # Selecionar peça própria
-    if piece is not None and piece_color(piece) == snap["my_color"]:
-        if moves_by_start.get((r, c)):
-            st.session_state.selected = (r, c)
-            st.session_state.pending_options = []
-        else:
-            st.session_state.selected = None
-            st.toast("Essa peça não tem jogada legal. A captura é obrigatória.")
-        return
-
-    # Clicar em destino com peça já selecionada
-    if selected is not None:
-        candidates = [
-            m
-            for m in moves_by_start.get(tuple(selected), [])
-            if tuple(m["steps"][-1]) == (r, c)
-        ]
-
-        if len(candidates) == 1:
-            apply_and_rerun(
-                manager,
-                room_code,
-                token,
-                snap["version"],
-                candidates[0],
-            )
-        elif len(candidates) > 1:
-            st.session_state.pending_options = candidates
-        else:
-            st.session_state.selected = None
-    else:
-        st.toast("Selecione uma peça sua.")
-
-
-def cell_label(piece, selected=False, destination=False):
-    if piece == "w":
-        label = "⚪"
-    elif piece == "W":
-        label = "♔"
-    elif piece == "b":
-        label = "⚫"
-    elif piece == "B":
-        label = "♚"
-    else:
-        label = "·"
-
-    if selected:
-        return "🔸" + label
-    if destination:
-        return "✅" + label
-    return label
-
-
-@st.fragment(run_every=2)
-def render_room(room_code, token):
-    manager = get_manager()
-    snap = manager.snapshot(room_code, token)
-
-    if snap is None:
-        st.error("Sala não encontrada ou você não está nela.")
-        return
-
-    version = snap["version"]
-
-    # Ao mudar a versão, limpa seleção antiga
-    if st.session_state.get("last_version") != version:
-        st.session_state.last_version = version
-        st.session_state.selected = None
-        st.session_state.pending_options = []
-
-    st.subheader(f"Sala {room_code}")
-
-    if snap["status"] == "waiting":
-        st.info("Aguardando o segundo jogador. Compartilhe o código da sala.")
-    elif snap["winner"] is not None:
-        vencedor = "Brancas" if snap["winner"] == WHITE else "Pretas"
-        st.success(f"Vencedor: {vencedor}")
-    elif snap["draw"]:
-        st.warning("Partida empatada.")
-    elif snap["my_color"] != snap["turn"]:
-        st.info("Aguardando a jogada do oponente...")
-    else:
-        st.success("Sua vez!")
-
-    legal = snap["legal_moves"]
-    moves_by_start = defaultdict(list)
-
-    for move in legal:
-        moves_by_start[tuple(move["start"])].append(move)
-
-    selected = st.session_state.selected
-    destinations = set()
-
-    if selected is not None:
-        for move in moves_by_start.get(tuple(selected), []):
-            destinations.add(tuple(move["steps"][-1]))
-
-    cols = st.columns(8)
-
-    for r in range(8):
-        for c in range(8):
-            with cols[c]:
-                if not DARK_SQUARE(r, c):
-                    st.button(
-                        "",
-                        key=f"light_{r}_{c}",
-                        disabled=True,
-                        use_container_width=True,
-                    )
-                else:
-                    piece = snap["board"][r][c]
-                    is_selected = selected == (r, c)
-                    is_destination = (r, c) in destinations
-                    label = cell_label(piece, is_selected, is_destination)
-
-                    if st.button(
-                        label,
-                        key=f"dark_{r}_{c}",
-                        use_container_width=True,
-                    ):
-                        handle_cell_click(
-                            r,
-                            c,
-                            snap,
-                            moves_by_start,
-                            manager,
-                            room_code,
-                            token,
-                        )
-                        st.rerun()
-
-    # Múltiplos caminhos de captura para o mesmo destino
-    if st.session_state.pending_options:
-        st.write("Há mais de um caminho para essa captura. Escolha:")
-        for i, move in enumerate(st.session_state.pending_options):
-            caminho = " → ".join(
-                f"({r + 1},{c + 1})" for r, c in move["steps"]
-            )
-            if st.button(
-                f"Opção {i + 1}: {caminho}",
-                key=f"opt_{i}_{version}",
-            ):
-                apply_and_rerun(
-                    manager,
-                    room_code,
-                    token,
-                    version,
-                    move,
-                )
-
-    # Lista textual de jogadas legais da peça selecionada
-    if selected is not None:
-        moves = moves_by_start.get(tuple(selected), [])
-        if moves:
-            st.caption("Jogadas legais da peça selecionada:")
-            for i, move in enumerate(moves):
-                tipo = "Captura" if move["is_capture"] else "Movimento"
-                caminho = " → ".join(
-                    f"({r + 1},{c + 1})" for r, c in move["steps"]
-                )
-                if st.button(
-                    f"{tipo}: {caminho}",
-                    key=f"mv_{i}_{version}_{selected[0]}_{selected[1]}",
-                ):
-                    apply_and_rerun(
-                        manager,
-                        room_code,
-                        token,
-                        version,
-                        move,
-                    )
-
-
-def main():
-    if "token" not in st.session_state:
-        st.session_state.token = str(uuid.uuid4())
-
-    if "room" not in st.session_state:
-        st.session_state.room = None
-
-    if "selected" not in st.session_state:
-        st.session_state.selected = None
-
-    if "pending_options" not in st.session_state:
-        st.session_state.pending_options = []
-
-    if "last_version" not in st.session_state:
-        st.session_state.last_version = -1
-
-    manager = get_manager()
-
-    st.title("♟️ Damas Multiplayer Online")
-    st.caption(
-        "Regras oficiais: captura obrigatória, captura múltipla, damas e empates."
-    )
-
-    with st.sidebar:
-        st.header("Sala")
-
-        if st.session_state.room is None:
-            code = st.text_input("Código da sala", max_chars=6).strip().upper()
-
-            if st.button("Criar sala", use_container_width=True):
-                new_code = manager.create_room(st.session_state.token)
-                st.session_state.room = new_code
-                st.session_state.selected = None
-                st.session_state.pending_options = []
-                st.session_state.last_version = -1
+# =====================================================================
+# 3. ESTADO LOCAL DA SESSÃO
+# =====================================================================
+if "room_code" not in st.session_state:
+    st.session_state.room_code = None
+if "player_side" not in st.session_state:
+    st.session_state.player_side = None
+if "player_name" not in st.session_state:
+    st.session_state.player_name = ""
+if "selected_pos" not in st.session_state:
+    st.session_state.selected_pos = None
+if "feedback_msg" not in st.session_state:
+    st.session_state.feedback_msg = ""
+
+# =====================================================================
+# 4. LOBBY DE ACESSO
+# =====================================================================
+st.title("🪵 Damas Clássico Multiplayer")
+
+if st.session_state.room_code is None:
+    st.markdown("Partida online em tempo real seguindo as **Regras Oficiais de Damas**.")
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.subheader("Criar Nova Mesa")
+        name_create = st.text_input("Seu apelido", key="name_create", placeholder="Ex: Carlos")
+        if st.button("Criar Mesa (Peças Marfim)", type="primary", use_container_width=True):
+            if name_create.strip():
+                code = manager.create_room(name_create.strip())
+                st.session_state.room_code = code
+                st.session_state.player_side = 1
+                st.session_state.player_name = name_create.strip()
                 st.rerun()
+            else:
+                st.warning("Informe seu apelido.")
 
-            if st.button("Entrar na sala", use_container_width=True):
-                color, msg = manager.join_room(code, st.session_state.token)
-
-                if color:
-                    st.session_state.room = code
-                    st.session_state.selected = None
-                    st.session_state.pending_options = []
-                    st.session_state.last_version = -1
+    with col2:
+        st.subheader("Entrar em Mesa")
+        name_join = st.text_input("Seu apelido", key="name_join", placeholder="Ex: Ana")
+        code_input = st.text_input("Código da Mesa", key="code_input", placeholder="Ex: B4K9P").upper()
+        if st.button("Entrar na Mesa (Peças Ébano)", use_container_width=True):
+            if not name_join.strip() or not code_input.strip():
+                st.warning("Informe seu apelido e o código da mesa.")
+            else:
+                ok, side, msg = manager.join_room(code_input, name_join.strip())
+                if ok:
+                    st.session_state.room_code = code_input.strip()
+                    st.session_state.player_side = side
+                    st.session_state.player_name = name_join.strip()
                     st.rerun()
                 else:
                     st.error(msg)
+    st.stop()
 
-            st.info("Crie uma sala e envie o código para o oponente.")
-        else:
-            st.write(f"**Código:** `{st.session_state.room}`")
+# =====================================================================
+# 5. SALA DE JOGO EM TEMPO REAL
+# =====================================================================
+room = manager.get_room(st.session_state.room_code)
+if room is None:
+    st.error("A mesa foi encerrada.")
+    if st.button("Voltar ao Lobby"):
+        st.session_state.room_code = None
+        st.rerun()
+    st.stop()
 
-            snap = manager.snapshot(
-                st.session_state.room,
-                st.session_state.token,
-            )
+top_c1, top_c2 = st.columns([3, 1])
+with top_c1:
+    st.info(f"🔑 **Código da Mesa:** `{st.session_state.room_code}` — Envie este código ao oponente.")
+with top_c2:
+    if st.button("Sair da Mesa", use_container_width=True):
+        st.session_state.room_code = None
+        st.session_state.selected_pos = None
+        st.rerun()
 
-            if snap:
-                cor = "Brancas ⚪" if snap["my_color"] == WHITE else "Pretas ⚫"
-                st.write(f"**Você joga com:** {cor}")
-                st.write(f"**Jogadores:** {len(snap['players'])}/2")
 
-            if st.button("Sair da sala", use_container_width=True):
-                st.session_state.room = None
-                st.session_state.selected = None
-                st.session_state.pending_options = []
-                st.session_state.last_version = -1
+def get_wood_piece_icon(piece: int, is_selected: bool, is_captured_pending: bool) -> str:
+    """Ícones contrastantes combinando com madeira marfim e mogno."""
+    if is_captured_pending:
+        return "✖️"  # Peça já saltada aguardando remoção ao final do combo
+    icons = {
+        1: "🟡",   # Peça Marfim / Dourada clara (combina com as casas claras da foto)
+        2: "👑",   # Dama Marfim Coroada
+        -1: "⚫",  # Peça Ébano / Preta torneada (combina com a moldura escura)
+        -2: "♚",   # Dama Ébano Coroada
+        0: " ",
+    }
+    symbol = icons.get(piece, " ")
+    return f"✨{symbol}" if is_selected else symbol
+@st.fragment(run_every=2)
+def render_game_board():
+    engine: DamasEngine = room["engine"]
+    my_side: int = st.session_state.player_side
+    p1_name = room["players"][1] or "Aguardando..."
+    p2_name = room["players"][-1] or "Aguardando oponente..."
+
+    if engine.turn == my_side and engine.must_continue_from is not None:
+        st.session_state.selected_pos = engine.must_continue_from
+
+    if engine.turn != my_side:
+        st.session_state.selected_pos = None
+
+    # Placar e Indicador de Turno
+    score = engine.get_score()
+    s1, s2, s3 = st.columns(3)
+    s1.metric(f"🟡 {p1_name}", f"{score['white']} peças")
+    s2.metric(f"⚫ {p2_name}", f"{score['black']} peças")
+
+    if room["players"][-1] is None:
+        s3.warning("⏳ Aguardando 2º jogador...")
+    elif engine.winner == 0:
+        s3.info("🤝 EMPATE!")
+    elif engine.winner is not None:
+        winner_name = room["players"][engine.winner]
+        s3.success(f"🏆 Vitória: {winner_name}!")
+    elif engine.turn == my_side:
+        s3.success("🟢 SUA VEZ")
+    else:
+        s3.info("⏳ Vez do oponente...")
+
+    if engine.winner == 0 and engine.draw_reason:
+        st.warning(engine.draw_reason)
+
+    if st.session_state.feedback_msg:
+        st.toast(st.session_state.feedback_msg)
+        st.session_state.feedback_msg = ""
+
+    valid_destinations = []
+    if engine.turn == my_side and st.session_state.selected_pos is not None:
+        sr, sc = st.session_state.selected_pos
+        valid_destinations = engine.get_valid_destinations_for_piece(sr, sc)
+
+    # Perspectiva do jogador (grande diagonal escura sempre à esquerda de quem joga!)
+    row_order = range(8) if my_side == 1 else range(7, -1, -1)
+    col_order = range(8) if my_side == 1 else range(7, -1, -1)
+
+    st.markdown('<div class="wood-frame">', unsafe_allow_html=True)
+    for r in row_order:
+        cols = st.columns(8)
+        for idx, c in enumerate(col_order):
+            with cols[idx]:
+                # Casas claras (marfim) não são jogáveis
+                if (r + c) % 2 == 0:
+                    st.markdown('<div class="light-wood-square"></div>', unsafe_allow_html=True)
+                    continue
+
+                piece = engine.board[r][c]
+                is_selected = st.session_state.selected_pos == (r, c)
+                is_valid_dest = (r, c) in valid_destinations
+                is_captured_pending = (r, c) in engine.captured_in_chain
+
+                label = "🟢" if is_valid_dest else get_wood_piece_icon(piece, is_selected, is_captured_pending)
+                btn_type = "primary" if is_valid_dest else "secondary"
+
+                disabled = (
+                    room["players"][-1] is None
+                    or engine.turn != my_side
+                    or engine.winner is not None
+                )
+
+                if st.button(label, key=f"sq_{r}_{c}_{engine.move_count}", type=btn_type, disabled=disabled):
+                    with room["lock"]:
+                        if is_valid_dest and st.session_state.selected_pos is not None:
+                            orig_r, orig_c = st.session_state.selected_pos
+                            success, msg = engine.make_move(my_side, orig_r, orig_c, r, c)
+                            st.session_state.feedback_msg = msg
+                            if success:
+                                st.session_state.selected_pos = engine.must_continue_from
+                            st.rerun()
+
+                        elif engine.is_player_piece(piece, my_side):
+                            if engine.must_continue_from is not None and (r, c) != engine.must_continue_from:
+                                st.session_state.feedback_msg = "Continue a captura múltipla com a mesma peça!"
+                            else:
+                                st.session_state.selected_pos = (r, c)
+                            st.rerun()
+
+                        else:
+                            if engine.must_continue_from is None:
+                                st.session_state.selected_pos = None
+                                st.rerun()
+
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    if engine.winner is not None:
+        st.divider()
+        if st.button("🔄 Nova Partida (Revanche)", type="primary", use_container_width=True):
+            with room["lock"]:
+                engine.reset()
+                st.session_state.selected_pos = None
                 st.rerun()
 
-    if st.session_state.room is None:
-        st.markdown(
-            """
-            ### Como jogar
-            1. Crie uma sala.
-            2. Envie o código para o outro jogador.
-            3. O criador joga com as brancas e começa.
-            4. A tela atualiza sozinha a cada 2 segundos enquanto você espera.
-            """
-        )
-    else:
-        render_room(
-            st.session_state.room,
-            st.session_state.token,
-        )
 
-
-if __name__ == "__main__":
-    main()
+render_game_board()
