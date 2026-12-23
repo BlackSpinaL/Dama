@@ -1,14 +1,7 @@
 from typing import List, Tuple, Optional, Dict, Set
 
-# Representação das peças no tabuleiro 8x8:
-#  0: Casa vazia
-#  1: Pedra Marfim/Branca (Jogador 1 - sobe de baixo para cima: linha 7 -> 0)
-#  2: Dama Marfim/Branca
-# -1: Pedra Ébano/Preta (Jogador 2 - desce de cima para baixo: linha 0 -> 7)
-# -2: Dama Ébano/Preta
-
 Coord = Tuple[int, int]
-MoveStep = Tuple[int, int, int, int, Optional[Coord]]  # (or, oc, dr, dc, captured_coord)
+MoveStep = Tuple[int, int, int, int, Optional[Coord]]
 
 
 class DamasEngine:
@@ -16,27 +9,21 @@ class DamasEngine:
         self.reset()
 
     def reset(self):
-        """
-        Inicializa o tabuleiro 8x8 com a grande diagonal escura à esquerda de cada jogador:
-        (7, 0) e (0, 7) são casas escuras ((r + c) % 2 == 1).
-        """
         self.board: List[List[int]] = [[0 for _ in range(8)] for _ in range(8)]
         for r in range(8):
             for c in range(8):
                 if (r + c) % 2 == 1:
                     if r < 3:
-                        self.board[r][c] = -1  # 12 Pretas no topo
+                        self.board[r][c] = -1
                     elif r > 4:
-                        self.board[r][c] = 1   # 12 Brancas na base
+                        self.board[r][c] = 1
 
-        self.turn: int = 1  # Brancas começam
+        self.turn: int = 1
         self.must_continue_from: Optional[Coord] = None
-        self.captured_in_chain: Set[Coord] = set()  # Peças saltadas aguardando remoção no fim do combo
-        self.winner: Optional[int] = None  # 1, -1 ou 0 (Empate)
+        self.captured_in_chain: Set[Coord] = set()
+        self.winner: Optional[int] = None
         self.draw_reason: str = ""
         self.move_count: int = 0
-
-        # Contadores para regras oficiais de empate
         self.queen_only_moves: int = 0
         self.endgame_moves: int = 0
 
@@ -47,10 +34,6 @@ class DamasEngine:
         return (player == 1 and piece > 0) or (player == -1 and piece < 0)
 
     def get_piece_captures(self, r: int, c: int) -> List[MoveStep]:
-        """
-        Calcula capturas válidas para Pedra (4 diagonais, salto curto)
-        e Dama Voadora (4 diagonais, alcance longo antes e depois da peça capturada).
-        """
         piece = self.board[r][c]
         if piece == 0:
             return []
@@ -61,7 +44,6 @@ class DamasEngine:
         captures: List[MoveStep] = []
 
         if not is_king:
-            # Pedra captura para frente e para trás (1 casa de salto)
             for dr, dc in directions:
                 mid_r, mid_c = r + dr, c + dc
                 dest_r, dest_c = r + 2 * dr, c + 2 * dc
@@ -76,7 +58,6 @@ class DamasEngine:
                     ):
                         captures.append((r, c, dest_r, dest_c, (mid_r, mid_c)))
         else:
-            # Dama voadora: desliza até achar peça inimiga e pode pousar em qualquer casa livre atrás dela
             for dr, dc in directions:
                 step = 1
                 enemy_coord: Optional[Coord] = None
@@ -92,10 +73,10 @@ class DamasEngine:
                             step += 1
                             continue
                         elif self.is_player_piece(curr_piece, player):
-                            break  # Bloqueada por peça própria
+                            break
                         else:
                             if (curr_r, curr_c) in self.captured_in_chain:
-                                break  # Não pode capturar a mesma peça duas vezes
+                                break
                             enemy_coord = (curr_r, curr_c)
                             step += 1
                             continue
@@ -104,8 +85,11 @@ class DamasEngine:
                             captures.append((r, c, curr_r, curr_c, enemy_coord))
                             step += 1
                         else:
-                                def get_piece_simple_moves(self, r: int, c: int) -> List[MoveStep]:
-        """Movimentos simples sem captura: Pedra anda 1 casa para frente; Dama voa nas 4 diagonais."""
+                            break
+
+        return captures
+
+    def get_piece_simple_moves(self, r: int, c: int) -> List[MoveStep]:
         piece = self.board[r][c]
         if piece == 0:
             return []
@@ -134,7 +118,6 @@ class DamasEngine:
         return moves
 
     def get_all_valid_moves(self, player: int) -> List[MoveStep]:
-        """Retorna todos os lances legais (captura obrigatória, sem lei da maioria)."""
         if self.winner is not None:
             return []
 
@@ -160,7 +143,6 @@ class DamasEngine:
         return [(dr, dc) for (or_, oc, dr, dc, _) in valid_moves if or_ == r and oc == c]
 
     def _check_draw_conditions(self):
-        """Verifica as regras oficiais de empate por contagem de lances."""
         if self.queen_only_moves >= 20:
             self.winner = 0
             self.draw_reason = "Empate: 20 lances sucessivos de Damas sem captura ou movimento de pedra."
@@ -172,13 +154,13 @@ class DamasEngine:
         b_d = sum(1 for r in self.board for x in r if x == -2)
 
         configs = [
-            (w_d == 2 and w_p == 0 and b_d == 2 and b_p == 0),  # 2D vs 2D
-            (w_d == 2 and w_p == 0 and b_d == 1 and b_p == 0),  # 2D vs 1D
+            (w_d == 2 and w_p == 0 and b_d == 2 and b_p == 0),
+            (w_d == 2 and w_p == 0 and b_d == 1 and b_p == 0),
             (b_d == 2 and b_p == 0 and w_d == 1 and w_p == 0),
-            (w_d == 2 and w_p == 0 and b_d == 1 and b_p == 1),  # 2D vs 1D + 1P
+            (w_d == 2 and w_p == 0 and b_d == 1 and b_p == 1),
             (b_d == 2 and b_p == 0 and w_d == 1 and w_p == 1),
-            (w_d == 1 and w_p == 0 and b_d == 1 and b_p == 0),  # 1D vs 1D
-            (w_d == 1 and w_p == 0 and b_d == 1 and b_p == 1),  # 1D vs 1D + 1P
+            (w_d == 1 and w_p == 0 and b_d == 1 and b_p == 0),
+            (w_d == 1 and w_p == 0 and b_d == 1 and b_p == 1),
             (b_d == 1 and b_p == 0 and w_d == 1 and w_p == 1),
         ]
 
@@ -223,7 +205,6 @@ class DamasEngine:
                 self.move_count += 1
                 return True, "Captura múltipla! Continue capturando com a mesma peça."
 
-            # Fim da cadeia: remove todas as peças capturadas do tabuleiro
             for cr, cc in self.captured_in_chain:
                 self.board[cr][cc] = 0
             self.captured_in_chain.clear()
@@ -236,7 +217,6 @@ class DamasEngine:
             else:
                 self.queen_only_moves = 0
 
-        # Coroação ocorre somente se a pedra TERMINAR o lance na oitava linha
         if piece == 1 and dest_r == 0:
             self.board[dest_r][dest_c] = 2
         elif piece == -1 and dest_r == 7:
@@ -257,7 +237,3 @@ class DamasEngine:
         white = sum(1 for r in self.board for cell in r if cell > 0)
         black = sum(1 for r in self.board for cell in r if cell < 0)
         return {"white": white, "black": black}
-
-                            break  # Duas peças juntas na mesma diagonal bloqueiam a passagem
-
-        return captures
