@@ -55,21 +55,32 @@ def get_room_manager() -> RoomManager:
 
 manager = get_room_manager()
 # =====================================================================
-# 2. CSS UNIVERSAL — TABULEIRO VERDE CLÁSSICO + PEÇAS GRANDES (BRANCAS vs PRETAS)
+# 2. CSS UNIVERSAL — TABULEIRO VERDE CLÁSSICO + PEÇAS GRANDES (SEM CORTE)
 # =====================================================================
 st.markdown(
     """
     <style>
+    /* Zera o espaço VERTICAL entre as 8 linhas do tabuleiro */
+    div[data-testid="stVerticalBlock"]:has(> div[data-testid="stHorizontalBlock"] .white-square) {
+        gap: 0px !important;
+        max-width: 544px !important;
+        margin: 0px auto !important;
+        border: 8px solid #2B4232 !important;
+        border-radius: 6px !important;
+        background-color: #2B4232 !important;
+        box-sizing: content-box !important;
+    }
+
     /* Zera espaçamentos e cria a grade perfeita APENAS nas 8 linhas do tabuleiro */
     div[data-testid="stHorizontalBlock"]:has(.white-square) {
         gap: 0px !important;
-        margin: 0px auto !important;
-        max-width: 544px !important;
+        margin: 0px !important;
+        width: 100% !important;
+        max-width: 100% !important;
         display: flex !important;
         flex-wrap: nowrap !important;
-        background-color: #2B4232 !important;
-        border-left: 8px solid #2B4232 !important;
-        border-right: 8px solid #2B4232 !important;
+        background-color: #4E7A5B !important;
+        box-sizing: border-box !important;
     }
 
     /* Ajusta cada uma das 8 colunas da linha */
@@ -79,6 +90,7 @@ st.markdown(
         min-width: 12.5% !important;
         width: 12.5% !important;
         flex: 1 1 12.5% !important;
+        box-sizing: border-box !important;
     }
 
     /* Remove margens extras dos wrappers dentro das linhas do tabuleiro */
